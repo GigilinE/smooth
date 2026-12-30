@@ -1190,6 +1190,10 @@ fn demo(dark: bool, wall: Option<&str>, accent: Option<Color>) -> State {
     ];
     st.found = crate::jobs::Found { t3: Some(2), claude: true, copilot: true, opencode: true, ..Default::default() };
     st.github = (0..200).map(|i| (day.add(i - 199), [0, 2, 1, 3, 4, 0, 1][(i * i) as usize % 7], (i * i) as u32 % 7 * 2)).map(|(d, l, n)| (d, l, if l == 0 { 0 } else { n.max(1) })).collect();
+    for i in 0..60 {
+        st.avvio.traffic.push_back(((i * 37 % 11) as f32 * 9e3, if i > 40 { (i * 53 % 17) as f32 * 1.6e5 } else { 0.0 }));
+    }
+    st.avvio.now = Some(crate::avvio::demo());
     for d in 0..7 {
         for (i, a) in ids.iter().enumerate().take(5) {
             st.screen.add(day.add(-d), a, 900 * (5 - i as i64) + d * 700);

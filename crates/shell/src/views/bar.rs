@@ -148,6 +148,7 @@ pub fn draw(ui: &mut Ui, i: Island) {
             // A number alone says neither which limit it is nor whether that much is used or left.
             Island::Ai => Some(s.detail.clone()).filter(|d| !d.is_empty()),
             Island::ShowDesktop => Some(s.label.clone()),
+            Island::Avvio => Some(pair(&s.label, &s.detail)),
             // What was left out, and which number it is.
             i if i.meter() && (upright || st.cfg.bar.meters != Meters::Full) => Some(format!("{} · {}", s.label, s.detail)),
             Island::ScreenTime | Island::Github if upright => Some([s.label.as_str(), &s.detail].join(" · ").trim_end_matches(" · ").into()),
@@ -225,6 +226,7 @@ fn detail(st: &State, i: Island, monitor: isize) -> String {
             all.join(comma())
         }
         Island::ScreenTime => span(st.screen.total(Date::of(st.now))),
+        Island::Avvio => crate::avvio::detail(st),
         Island::Pill if st.pill(monitor) == Pill::Idle => match &st.weather {
             Some(w) if st.cfg.pill.at_rest == AtRest::Weather => degrees(st, w.temp) + comma() + super::widgets::sky_name(w.sky),
             _ => resting(st),
@@ -257,6 +259,7 @@ fn whole(st: &State, i: Island, monitor: isize) -> Option<(String, Act)> {
         Island::Network => w("Network"),
         Island::Ai => w("AI limits"),
         Island::Github => w("GitHub"),
+        Island::Avvio => Some((crate::avvio::NAME.into(), Act::Toggle(What::Widget(i)))),
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
         Island::ShowDesktop => Some((super::settings::island_name(i).into(), Act::ShowDesktop)),
@@ -918,6 +921,23 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
             for (i, level) in week.into_iter().enumerate() {
                 f.add(10.0, |ui, r| ui.p.fill(r.center(10.0, 10.0), 3.0, level_color(&c, level)));
                 f.gap(if i < 6 { 3.0 } else { 0.0 });
+            }
+        }
+        // How far the other computers are, and in how many projects Claude is open.
+        Island::Avvio => {
+            let a = st.avvio.now.as_ref();
+            let (col, done) = (crate::avvio::color(&c, a), a.and_then(|a| a.done()).unwrap_or(0.0));
+            f.add(24.0, |ui, r| {
+                ui.p.ring(r.cx(), r.cy(), 11.0, 2.4, done, col, c.track);
+                ui.p.icon(g::PLAY, r, 9.0, c.dim);
+            });
+            f.step(8.0);
+            f.sized(&crate::avvio::number(a), &percent(1.0), 13.0, 600, c.text);
+            if let Some((n @ 1.., busy)) = a.map(|a| (a.open, a.busy())) {
+                f.gap(if f.down { 4.0 } else { 8.0 });
+                f.icon(g::CODE, 13.0, if busy { c.accent } else { c.dim });
+                f.step(4.0);
+                f.text(&n.to_string(), 12.5, 400, c.dim);
             }
         }
         // Only the app used most, and the hours above the minutes.

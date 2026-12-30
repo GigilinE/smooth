@@ -111,6 +111,7 @@ pub enum Msg {
     Events(u64, Vec<Event>),
     Github(u64, Vec<(Date, u8, u32)>),
     Limits(Vec<Plan>, Found),
+    Avvio(Option<smooth_core::avvio::Avvio>),
     /// One of the programs has answered, or a file with limits was written.
     MoreLimits,
     Release(crate::update::Answer),

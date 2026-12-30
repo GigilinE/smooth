@@ -121,6 +121,7 @@ pub enum Tick {
     Calendars,
     Github,
     Limits,
+    Avvio,
     Agents,
     /// Has somebody else changed the settings file?
     Reread,
@@ -801,6 +802,13 @@ impl App {
                 let _ = self.to.stats.send(None);
             }
         }
+        if !self.shows(|i| i == Island::Avvio) && widget != Some(Island::Avvio) {
+            self.st.avvio.watched = false;
+            self.cancel(Tick::Avvio);
+        } else if !self.waiting(Tick::Avvio) {
+            let ms = if std::mem::replace(&mut self.st.avvio.watched, true) { crate::avvio::EVERY } else { 0 };
+            self.after(Tick::Avvio, ms);
+        }
         if !(self.st.cfg.status.seconds && self.st.cfg.status.shows(Symbol::Clock) && self.shows(|i| i == Island::Status)) {
             self.cancel(Tick::Clock);
         } else if !self.waiting(Tick::Clock) {
@@ -1113,6 +1121,7 @@ impl App {
                 jobs::limits(&self.link, &self.st.cfg.ai, by);
                 self.after(Tick::Limits, if self.st.cfg.bar.zone(Island::Ai).is_some() { 60_000 } else { 600_000 });
             }
+            Tick::Avvio => crate::avvio::look(&self.link),
             Tick::Agents => {
                 Maker::ALL.into_iter().for_each(|by| self.look_at_agents(by));
                 if self.st.cfg.alerts.any_agents() {
@@ -1888,6 +1897,11 @@ impl App {
                 self.limits();
             }
             // Not at once, as many write in pieces.
+            Msg::Avvio(a) => {
+                if st.avvio.next(a) {
+                    self.dirty |= topic::AVVIO;
+                }
+            }
             Msg::MoreLimits => self.after(Tick::Limits, 1000),
             Msg::Release(a) => self.newest(a),
             Msg::Fetched(v) => {
